@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "GET /carts/{id}",
+  "type": "object",
+  "required": ["id", "cart_items"],
+  "properties": {
+    "id": { "type": "string", "minLength": 20 },
+    "additional_discount_percentage": { "type": ["number", "null"] },
+    "cart_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "quantity", "cart_id", "product_id", "product"],
+        "properties": {
+          "quantity": { "type": "integer", "minimum": 1 },
+          "product": { "type": "object", "required": ["id", "name", "price"] }
+        }
+      }
+    }
+  }
+}

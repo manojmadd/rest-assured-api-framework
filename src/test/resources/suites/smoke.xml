@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Fast gate for every push: the API is up and the core journey (browse, cart, pay, invoice) works. -->
+<suite name="Toolshop API smoke" parallel="methods" thread-count="4" verbose="1">
+  <test name="smoke">
+    <groups>
+      <run>
+        <include name="smoke"/>
+      </run>
+    </groups>
+    <packages>
+      <package name="io.github.manojmadd.api.tests.*"/>
+    </packages>
+  </test>
+</suite>
