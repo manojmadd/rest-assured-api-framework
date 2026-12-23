@@ -9,8 +9,8 @@ jobs:
       - name: Probe Toolshop API with curl (default UA and REST Assured-like UA)
         run: |
           for ua in "curl/8" "Apache-HttpClient/4.5.14 (Java/21.0.1)" "Mozilla/5.0"; do
-            for u in https://api.practicesoftwaretesting.com/status https://api.practicesoftwaretesting.com/products https://api.with-bugs.practicesoftwaretesting.com/status; do
-              code=$(curl -s -o body.txt -w '%{http_code}' -A "$ua" "$u")
+            for u in https://api.practicesoftwaretesting.com/status https://api.practicesoftwaretesting.com/products https://api-with-bugs.practicesoftwaretesting.com/status; do
+              code=$(curl -s -o body.txt -w "%{http_code}" -A "$ua" "$u" || echo "curl-exit-$?")
               echo "UA=[$ua] $u -> $code :: $(head -c 120 body.txt | tr '\n' ' ')"
             done
           done
