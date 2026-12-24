@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Cucumber layer: readable business scenarios on top of the same clients. Filter with -Dcucumber.filter.tags. -->
+<suite name="Toolshop API BDD" verbose="1" data-provider-thread-count="3">
+  <test name="bdd">
+    <classes>
+      <class name="io.github.manojmadd.api.bdd.CucumberTestNgRunner"/>
+    </classes>
+  </test>
+</suite>
