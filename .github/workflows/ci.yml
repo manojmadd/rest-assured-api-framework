@@ -36,6 +36,10 @@ jobs:
           java-version: "21"
           cache: maven
       - run: ./mvnw -q -B -DskipTests verify
+      # Fill the Maven cache once here; the five matrix jobs restore it instead of each hitting
+      # Central at the same moment (which answered 429 Too Many Requests on the first run).
+      - name: Warm dependency cache for the test jobs
+        run: ./mvnw -q -B dependency:go-offline dependency:resolve-plugins
 
   api-tests:
     name: ${{ matrix.suite }} (${{ matrix.target }})

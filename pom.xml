@@ -154,6 +154,15 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <version>${surefire.version}</version>
+        <!-- Declared explicitly so dependency:resolve-plugins fetches the TestNG provider too; otherwise
+             Surefire resolves it lazily at test time, outside any pre-warmed cache. -->
+        <dependencies>
+          <dependency>
+            <groupId>org.apache.maven.surefire</groupId>
+            <artifactId>surefire-testng</artifactId>
+            <version>${surefire.version}</version>
+          </dependency>
+        </dependencies>
         <configuration>
           <suiteXmlFiles>
             <suiteXmlFile>src/test/resources/suites/${suite}.xml</suiteXmlFile>
