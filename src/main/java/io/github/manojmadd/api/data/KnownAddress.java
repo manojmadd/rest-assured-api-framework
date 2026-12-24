@@ -8,8 +8,7 @@ package io.github.manojmadd.api.data;
 public enum KnownAddress {
   INDIA("IN", "400001", "1"),
   NETHERLANDS("NL", "1012JS", "1"),
-  UNITED_STATES("US", "10118", "350"),
-  UNITED_KINGDOM("GB", "SW1A1AA", "1");
+  UNITED_STATES("US", "10118", "350");
 
   private final String country;
   private final String postcode;

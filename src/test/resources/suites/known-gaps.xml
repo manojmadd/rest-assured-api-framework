@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Tests that assert the secure/expected behaviour the demo API does NOT implement. They are kept
+     so the gap stays visible and so the with-bugs/main difference is measurable; they are expected
+     to FAIL on the main build. Never part of the gate. See docs/reports/known-gaps.md. -->
+<suite name="Known gaps" parallel="methods" thread-count="2" verbose="1">
+  <test name="known-gaps">
+    <groups>
+      <run>
+        <include name="known-gap"/>
+      </run>
+    </groups>
+    <packages>
+      <package name="io.github.manojmadd.api.tests.*"/>
+    </packages>
+  </test>
+</suite>

@@ -65,8 +65,9 @@ public class PaymentCheckTests extends BaseApiTest {
   }
 
   @Test(
-      groups = {"regression", "payments"},
-      description = "An unknown payment method is a 422 on payment_method")
+      groups = {"known-gap", "payments"},
+      description =
+          "KNOWN GAP: an unknown payment method is accepted (expected 422, API answers 200)")
   public void rejectsUnknownMethod() {
     payment
         .check(Map.of("payment_method", "bitcoin", "payment_details", Map.of()))

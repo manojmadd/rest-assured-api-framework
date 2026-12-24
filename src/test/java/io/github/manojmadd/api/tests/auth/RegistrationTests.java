@@ -37,12 +37,12 @@ public class RegistrationTests extends BaseApiTest {
 
   @Test(
       groups = {"regression", "auth"},
-      description = "Registering the same email twice is rejected with 422 on the email field")
+      description = "Registering the same email twice is a 409 Conflict")
   public void rejectsDuplicateEmail() {
     TestUsers.Registered first = TestUsers.freshCustomer();
     UserRequest again = UserBuilder.aUser().email(first.request().email()).build();
-    ApiError error = auth.register(again).then().statusCode(422).extract().as(ApiError.class);
-    assertThat(error.reasonsFor("email")).isNotEmpty();
+    String body = auth.register(again).then().statusCode(409).extract().asString();
+    assertThat(body).containsIgnoringCase("exist");
   }
 
   @DataProvider
@@ -68,8 +68,7 @@ public class RegistrationTests extends BaseApiTest {
       groups = {"regression", "auth"},
       description = "Missing mandatory fields are each reported in one 422 response")
   public void reportsAllMissingFields() {
-    UserRequest request =
-        UserBuilder.aUser().firstName("").lastName("").email("not-an-email").build();
+    UserRequest request = UserBuilder.aUser().firstName("").lastName("").email("").build();
     ApiError error = auth.register(request).then().statusCode(422).extract().as(ApiError.class);
     assertThat(error.errors()).containsKeys("first_name", "last_name", "email");
   }

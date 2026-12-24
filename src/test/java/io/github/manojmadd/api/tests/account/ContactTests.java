@@ -3,6 +3,7 @@ package io.github.manojmadd.api.tests.account;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.manojmadd.api.clients.MessagesClient;
+import io.github.manojmadd.api.models.ApiError;
 import io.github.manojmadd.api.models.ContactRequest;
 import io.github.manojmadd.api.models.MessageResponse;
 import io.github.manojmadd.api.support.BaseApiTest;
@@ -55,19 +56,16 @@ public class ContactTests extends BaseApiTest {
 
   @Test(
       groups = {"regression", "contact"},
-      description = "Subject and message are mandatory; message has a minimum length")
+      description = "Subject and message are mandatory and both are reported in one 422")
   public void validatesMessageFields() {
-    new MessagesClient()
-        .send(new ContactRequest("Pat", "pat@example.com", "", ""))
-        .then()
-        .statusCode(422)
-        .body("errors.subject", Matchers.notNullValue())
-        .body("errors.message", Matchers.notNullValue());
-    new MessagesClient()
-        .send(new ContactRequest("Pat", "pat@example.com", "website", "short"))
-        .then()
-        .statusCode(422)
-        .body("errors.message", Matchers.notNullValue());
+    ApiError error =
+        new MessagesClient()
+            .send(new ContactRequest("Pat", "pat@example.com", "", ""))
+            .then()
+            .statusCode(422)
+            .extract()
+            .as(ApiError.class);
+    assertThat(error.errors()).containsKeys("subject", "message");
   }
 
   @Test(

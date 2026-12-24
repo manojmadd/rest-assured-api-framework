@@ -1,5 +1,6 @@
 package io.github.manojmadd.api.specs;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.PropertyNamingStrategies;
@@ -28,6 +29,13 @@ public final class SpecFactory {
   private static final RestAssuredConfig CONFIG = buildConfig();
 
   static {
+    // The JDK HttpClient keeps idle connections for 20 minutes by default; the API closes them
+    // much sooner, and a request on a half-closed socket fails with "header parser received no
+    // bytes". Dropping idle connections after 2 seconds avoids that under parallel load.
+    System.setProperty("jdk.httpclient.keepalive.timeout", "2");
+    // "Connection" is a restricted header for the JDK client; allowing it lets every request ask
+    // the server to close the socket, so no pooled connection can go stale between calls.
+    System.setProperty("jdk.httpclient.allowRestrictedHeaders", "connection");
     // REST Assured 7 resolves the object mapper from the global config when a response is
     // deserialised, so the snake_case mapper must be installed globally, not only on the spec.
     RestAssured.config = CONFIG;
@@ -39,6 +47,7 @@ public final class SpecFactory {
   public static ObjectMapper objectMapper() {
     return new ObjectMapper()
         .setPropertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+        .setSerializationInclusion(JsonInclude.Include.NON_NULL)
         .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
   }
 
@@ -66,7 +75,28 @@ public final class SpecFactory {
         .setBaseUri(baseUrl)
         .setContentType(ContentType.JSON)
         .setAccept(ContentType.JSON)
+        .addHeader("Connection", "close")
         .setConfig(CONFIG)
+        .addFilter(new ReportingFilter())
+        .build();
+  }
+
+  /**
+   * Anonymous JSON request against an explicit base URL with its own read timeout; the gateway
+   * client uses a short one because a payment step must fail fast rather than hang a checkout.
+   */
+  public static RequestSpecification anonymous(String baseUrl, Duration readTimeout) {
+    RestAssuredConfig config =
+        CONFIG.httpClient(
+            HttpClientConfig.httpClientConfig()
+                .connectTimeout(Duration.ofMillis(ConfigManager.config().connectTimeoutMs()))
+                .readTimeout(readTimeout));
+    return new RequestSpecBuilder()
+        .setBaseUri(baseUrl)
+        .setContentType(ContentType.JSON)
+        .setAccept(ContentType.JSON)
+        .addHeader("Connection", "close")
+        .setConfig(config)
         .addFilter(new ReportingFilter())
         .build();
   }

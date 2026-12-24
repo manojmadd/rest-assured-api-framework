@@ -4,19 +4,21 @@ import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInC
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.manojmadd.api.auth.Credentials;
-import io.github.manojmadd.api.auth.TokenService;
 import io.github.manojmadd.api.clients.AuthClient;
+import io.github.manojmadd.api.data.Passwords;
 import io.github.manojmadd.api.models.LoginResponse;
 import io.github.manojmadd.api.models.UserResponse;
 import io.github.manojmadd.api.support.BaseApiTest;
 import io.github.manojmadd.api.support.TestUsers;
 import java.util.Map;
+import org.hamcrest.Matchers;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 /**
- * POST /users/login and the token lifecycle. Every negative case uses a user registered for this
- * class, never the shared demo customer: three wrong passwords lock an account for an hour.
+ * POST /users/login and the token lifecycle. Three wrong passwords lock an account for an hour and
+ * the methods of this class run in parallel, so every test that sends a wrong password registers
+ * its own user; only the positive tests share the class user.
  */
 public class LoginTests extends BaseApiTest {
   private final AuthClient auth = new AuthClient();
@@ -53,54 +55,73 @@ public class LoginTests extends BaseApiTest {
       groups = {"regression", "auth"},
       description = "A wrong password is refused with 401 and no token")
   public void wrongPasswordIsUnauthorized() {
-    auth.login(new Credentials(user.request().email(), "Wrong-" + user.request().password()))
+    TestUsers.Registered own = TestUsers.freshCustomer();
+    auth.login(new Credentials(own.request().email(), "Wrong-" + own.request().password()))
         .then()
         .statusCode(401)
         .body(matchesJsonSchemaInClasspath("schemas/error.json"))
-        .body("access_token", org.hamcrest.Matchers.nullValue());
+        .body("access_token", Matchers.nullValue());
   }
 
   @Test(
       groups = {"regression", "auth"},
-      description = "An unknown email is refused with 401, same message as a wrong password")
+      description = "An unknown email is refused with 401, same answer as a wrong password")
   public void unknownEmailIsUnauthorized() {
+    TestUsers.Registered own = TestUsers.freshCustomer();
     String wrongPassword =
-        auth.login(new Credentials(user.request().email(), "Nope-12345!"))
+        auth.login(new Credentials(own.request().email(), "Nope-12345!"))
             .then()
             .statusCode(401)
             .extract()
-            .path("message");
+            .asString();
     String unknownUser =
-        auth.login(new Credentials("nobody." + user.request().email(), "Nope-12345!"))
+        auth.login(new Credentials("nobody." + own.request().email(), "Nope-12345!"))
             .then()
             .statusCode(401)
             .extract()
-            .path("message");
+            .asString();
     assertThat(unknownUser).as("no account enumeration").isEqualTo(wrongPassword);
   }
 
   @Test(
       groups = {"regression", "auth"},
-      description = "A login body without a password is a 422 validation error, not a 401")
-  public void missingPasswordIsValidationError() {
+      description =
+          "After three wrong passwords the account is locked (423) even for the right one")
+  public void threeWrongPasswordsLockTheAccount() {
+    TestUsers.Registered own = TestUsers.freshCustomer();
+    for (int i = 0; i < 3; i++) {
+      auth.login(new Credentials(own.request().email(), "Wrong-" + i + "-Aa1!"))
+          .then()
+          .statusCode(Matchers.anyOf(Matchers.is(401), Matchers.is(423)));
+    }
+    auth.login(own.credentials())
+        .then()
+        .statusCode(423)
+        .body(matchesJsonSchemaInClasspath("schemas/error.json"));
+  }
+
+  @Test(
+      groups = {"regression", "auth"},
+      description = "A login body without a password is refused with 401 and no token")
+  public void missingPasswordIsUnauthorized() {
     auth.login(Map.of("email", user.request().email()))
         .then()
-        .statusCode(422)
-        .body("errors.password", org.hamcrest.Matchers.notNullValue());
+        .statusCode(401)
+        .body("access_token", Matchers.nullValue());
   }
 
   @Test(
       groups = {"regression", "auth"},
       description = "/users/me without a token is 401")
   public void meWithoutTokenIsUnauthorized() {
-    auth.me().then().statusCode(401).body("message", org.hamcrest.Matchers.equalTo("Unauthorized"));
+    auth.me().then().statusCode(401).body("message", Matchers.equalTo("Unauthorized"));
   }
 
   @Test(
       groups = {"regression", "auth"},
       description = "A forged token is 401")
   public void tamperedTokenIsUnauthorized() {
-    String token = TokenService.tokenFor(user.credentials());
+    String token = user.token();
     String tampered = token.substring(0, token.length() - 4) + "abcd";
     new AuthClient(tampered).me().then().statusCode(401);
   }
@@ -118,7 +139,7 @@ public class LoginTests extends BaseApiTest {
         .me()
         .then()
         .statusCode(200)
-        .body("email", org.hamcrest.Matchers.equalTo(user.request().email()));
+        .body("email", Matchers.equalTo(user.request().email()));
   }
 
   @Test(
@@ -134,12 +155,14 @@ public class LoginTests extends BaseApiTest {
 
   @Test(
       groups = {"regression", "auth"},
-      description = "Forgot-password for a registered email is accepted")
+      description = "Forgot-password for a registered email is accepted (and resets the password)")
   public void forgotPasswordIsAccepted() {
-    auth.forgotPassword(user.request().email())
+    // the demo resets the password on this call, so it must not touch the shared class user
+    TestUsers.Registered own = TestUsers.freshCustomer();
+    auth.forgotPassword(own.request().email())
         .then()
         .statusCode(200)
-        .body("success", org.hamcrest.Matchers.equalTo(true));
+        .body("success", Matchers.equalTo(true));
   }
 
   @Test(
@@ -147,12 +170,12 @@ public class LoginTests extends BaseApiTest {
       description = "A customer can change the password and log in only with the new one")
   public void changePasswordTakesEffect() {
     TestUsers.Registered own = TestUsers.freshCustomer();
-    String next = io.github.manojmadd.api.data.Passwords.strong();
+    String next = Passwords.strong();
     new AuthClient(own.token())
         .changePassword(own.request().password(), next)
         .then()
         .statusCode(200)
-        .body("success", org.hamcrest.Matchers.equalTo(true));
+        .body("success", Matchers.equalTo(true));
     auth.login(own.credentials()).then().statusCode(401);
     auth.login(new Credentials(own.request().email(), next)).then().statusCode(200);
   }

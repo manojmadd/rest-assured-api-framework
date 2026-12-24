@@ -25,7 +25,7 @@ public class ReportingFilter implements Filter {
       FilterableResponseSpecification responseSpec,
       FilterContext ctx) {
     long start = System.nanoTime();
-    Response response = ctx.next(request, responseSpec);
+    Response response = send(request, responseSpec, ctx);
     long millis = (System.nanoTime() - start) / 1_000_000;
     String requestText = renderRequest(request);
     String responseText = renderResponse(response);
@@ -49,6 +49,37 @@ public class ReportingFilter implements Filter {
     LOG.info(line);
     StepLogger.info(line);
     return response;
+  }
+
+  /**
+   * One retry for a request that never reached the server. Under parallel load the API closes idle
+   * keep-alive connections, and the JDK client reports a request on such a socket as "header parser
+   * received no bytes": the bytes were never processed, so resending is safe for any verb.
+   */
+  private static Response send(
+      FilterableRequestSpecification request,
+      FilterableResponseSpecification responseSpec,
+      FilterContext ctx) {
+    try {
+      return ctx.next(request, responseSpec);
+    } catch (RuntimeException e) {
+      if (isStaleConnection(e)) {
+        LOG.warn(
+            "Stale connection on {} {}, resending once", request.getMethod(), request.getURI());
+        return ctx.next(request, responseSpec);
+      }
+      throw e;
+    }
+  }
+
+  private static boolean isStaleConnection(Throwable e) {
+    for (Throwable t = e; t != null; t = t.getCause()) {
+      String msg = String.valueOf(t.getMessage());
+      if (msg.contains("header parser received no bytes") || msg.contains("Connection reset")) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private static String renderRequest(FilterableRequestSpecification request) {

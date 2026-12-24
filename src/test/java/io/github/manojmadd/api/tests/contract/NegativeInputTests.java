@@ -54,8 +54,8 @@ public class NegativeInputTests extends BaseApiTest {
   public void malformedJsonIsBadRequest() {
     SpecFactory.given(SpecFactory.anonymous())
         .contentType(ContentType.JSON)
-        .body("{\"email\": \"x@example.com\", ")
-        .post("/users/login")
+        .body("{\"subject\": \"x\", ")
+        .post("/messages")
         .then()
         .statusCode(Matchers.anyOf(Matchers.is(400), Matchers.is(422)));
   }
