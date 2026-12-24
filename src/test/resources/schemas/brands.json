@@ -9,7 +9,7 @@
     "properties": {
       "id": { "type": "string" },
       "name": { "type": "string", "minLength": 1 },
-      "slug": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      "slug": { "type": "string", "minLength": 1 }
     }
   }
 }

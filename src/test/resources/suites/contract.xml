@@ -7,6 +7,8 @@
       <run>
         <include name="contract"/>
         <include name="security"/>
+        <!-- expected failures on the demo API; see docs/reports/known-gaps.md -->
+        <exclude name="known-gap"/>
       </run>
     </groups>
     <packages>

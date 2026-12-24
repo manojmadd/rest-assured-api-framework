@@ -96,3 +96,8 @@ was rejected.
     address, integer ids, no carts/invoices/postcode lookup), so most of the suite cannot even
     build its fixtures there. Its run is documented once in `docs/reports/with-bugs-run.md` and
     stays available through `workflow_dispatch`; the clients were not forked to fit it.
+32. **Schemas assert the contract, not the seed data.** The demo is shared; other visitors create
+    brands with upper-case slugs. A `pattern` on `slug` failed the contract job in CI although
+    the API had done nothing wrong, so list schemas check types and required keys only. Gate
+    suites also exclude the `known-gap` group explicitly, since two of those tests carry the
+    `security` tag that the contract suite includes.
