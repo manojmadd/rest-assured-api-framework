@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- Gateway failure modes against the local WireMock stand-in; needs no internet. Port from -Dmock.port. -->
+<suite name="Payment gateway mock" verbose="1">
+  <test name="mock">
+    <groups>
+      <run>
+        <include name="mock"/>
+      </run>
+    </groups>
+    <classes>
+      <class name="io.github.manojmadd.api.tests.mock.PaymentGatewayTests"/>
+    </classes>
+  </test>
+</suite>
