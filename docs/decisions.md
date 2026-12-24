@@ -101,3 +101,9 @@ was rejected.
     the API had done nothing wrong, so list schemas check types and required keys only. Gate
     suites also exclude the `known-gap` group explicitly, since two of those tests carry the
     `security` tag that the contract suite includes.
+33. **Readiness gate before every suite, pause before every retry.** A CI run that started at
+    08:00:08 UTC saw 500 from every route for five seconds: the demo re-seeds on the hour. The
+    suite listener now probes `GET /status` and `POST /carts` until both answer below 500 (up
+    to 90 s), and a retry waits 5 s before it starts. Disable the gate with
+    `-DskipEnvironmentGate=true` (the mock suite does not need it). Rejected: retrying 5xx
+    inside the HTTP filter, which would hide the 500s the hostile-input tests exist to catch.

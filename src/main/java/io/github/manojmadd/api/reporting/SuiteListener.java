@@ -19,6 +19,11 @@ public class SuiteListener implements ISuiteListener {
         ConfigManager.environment(),
         ConfigManager.target(),
         RetryAnalyzer.maxRetries());
+    // the mock suite never touches the live API and must stay runnable offline
+    boolean offlineSuite = suite.getName().toLowerCase().contains("mock");
+    if (!offlineSuite && !Boolean.getBoolean("skipEnvironmentGate")) {
+      EnvironmentGate.awaitReady();
+    }
   }
 
   @Override
