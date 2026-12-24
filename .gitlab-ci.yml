@@ -1,0 +1,48 @@
+# GitLab equivalent of the GitHub workflow: static gate, then the fast suites on every push and the
+# full regression on the nightly schedule.
+image: eclipse-temurin:21-jdk
+
+variables:
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2"
+  SUITE: "regression"
+  TARGET: "main"
+
+cache:
+  key: maven
+  paths: [.m2/]
+
+stages: [check, test, nightly]
+
+static-checks:
+  stage: check
+  script: ./mvnw -q -B -DskipTests verify
+
+.suite:
+  stage: test
+  script: ./mvnw -B verify -Dsuite=$SUITE -Denv=qa -Dtarget=$TARGET -Dretry=1
+  artifacts:
+    when: always
+    paths: [target/reports/, target/surefire-reports/, logs/]
+    reports:
+      junit: target/surefire-reports/TEST-*.xml
+  rules:
+    - if: $CI_PIPELINE_SOURCE != "schedule"
+
+smoke:
+  extends: .suite
+  variables: { SUITE: smoke }
+
+contract:
+  extends: .suite
+  variables: { SUITE: contract }
+
+mock:
+  extends: .suite
+  variables: { SUITE: mock }
+
+regression-nightly:
+  extends: .suite
+  stage: nightly
+  variables: { SUITE: regression }
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
